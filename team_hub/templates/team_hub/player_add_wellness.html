@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logga Dagsform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a href="{% url 'player_detail' request.user.player.pk %}" class="navbar-brand mb-0 h1">⬅ Avbryt</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card shadow border-0 mt-3">
+            <div class="card-header bg-info text-white text-center py-3">
+                <h3 class="mb-0 fw-bold">God morgon! Hur mår kroppen?</h3>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted text-center mb-4">Skala 1 till 5 (Där 5 är bäst/mest positivt)</p>
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Sömnkvalitet (1=Dålig, 5=Fantastisk)</label>
+                        {{ form.sleep }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Stressnivå (1=Extremt stressad, 5=Helt lugn)</label>
+                        {{ form.stress }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Energinivå (1=Helt slut, 5=Full av energi)</label>
+                        {{ form.energy }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold">Kroppskänsla/Träningsvärk (1=Mycket stel, 5=Helt fräsch)</label>
+                        {{ form.soreness }}
+                    </div>
+
+                    <button type="submit" class="btn btn-info text-white btn-lg w-100 fw-bold py-3">SPARA DAGSFORM</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

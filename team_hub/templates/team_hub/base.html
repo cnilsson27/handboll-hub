@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --bg-color: #f3f4f6; 
+            --sidebar-bg: #111827; 
+            --sidebar-hover: #1f2937;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* SIDOMENY */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            color: white;
+            padding-top: 2rem;
+            z-index: 1000;
+        }
+
+        .sidebar-brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            padding: 0 1.5rem 2rem 1.5rem;
+            color: white;
+            text-decoration: none;
+            display: block;
+        }
+
+        .sidebar-nav { list-style: none; padding: 0; margin: 0; }
+        .sidebar-nav li a {
+            display: flex; align-items: center; padding: 1rem 1.5rem;
+            color: #9ca3af; text-decoration: none; font-weight: 500; transition: all 0.2s;
+        }
+        .sidebar-nav li a:hover, .sidebar-nav li a.active {
+            background-color: var(--sidebar-hover); color: white; border-left: 4px solid #3b82f6;
+        }
+        .sidebar-nav li a i { width: 24px; margin-right: 12px; font-size: 1.1rem; }
+
+        .sidebar-user {
+            position: absolute; bottom: 0; width: 100%; padding: 1.5rem;
+            background-color: #0b0f19; display: flex; justify-content: space-between; align-items: center;
+        }
+
+        /* HUVUDYTA OCH KORT */
+        .main-content {
+            margin-left: 260px;
+            padding: 3rem;
+            min-height: 100vh;
+        }
+
+        /* Responsivitet för mobiler (Gömmer sidomenyn och flyttar innehållet) */
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; padding: 1.5rem; }
+        }
+
+        .card {
+            border: none; border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03);
+            background: white; margin-bottom: 1.5rem; overflow: hidden;
+        }
+
+        .card-header {
+            background-color: transparent; border-bottom: 1px solid #f3f4f6; padding: 1.5rem 1.5rem 1rem;
+        }
+
+        /* Knapp-design */
+        .btn { border-radius: 8px; font-weight: 600; }
+        
+        /* Proffsiga Status-färger */
+        .status-danger { background-color: #fee2e2; color: #991b1b; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.75rem;}
+        .status-warning { background-color: #fef3c7; color: #92400e; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.75rem;}
+        .status-success { background-color: #d1fae5; color: #065f46; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.75rem;}
+        .status-neutral { background-color: #f3f4f6; color: #4b5563; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.75rem;}
+    </style>
+</head>
+<body>
+
+    <nav class="sidebar">
+        <a href="{% url 'dashboard' %}" class="sidebar-brand">
+            <i class="fa-solid fa-bolt text-warning me-2"></i>TEAM HUB
+        </a>
+        <ul class="sidebar-nav">
+            <li>
+                <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-line"></i> Dashboard
+                </a>
+            </li>
+
+            {% if request.user.is_superuser %}
+                <li>
+                    <a href="{% url 'admin:team_hub_trainingblock_changelist' %}">
+                        <i class="fa-solid fa-calendar-days"></i> Årsplanering
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'admin:team_hub_physicaltest_changelist' %}">
+                        <i class="fa-solid fa-dumbbell"></i> Fystester
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'admin:index' %}" style="color: #fbbf24;">
+                        <i class="fa-solid fa-unlock-keyhole"></i> ADMINPANEL
+                    </a>
+                </li>
+            {% else %}
+                <li>
+                    <a href="{% url 'player_detail' request.user.player.pk %}" class="active">
+                        <i class="fa-solid fa-user"></i> Min Profil
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+        
+        <div class="sidebar-user">
+            <div>
+                <small class="text-muted d-block" style="font-size: 0.7rem;">INLOGGAD SOM</small>
+                <span class="fw-bold text-white">{{ request.user.username|upper }}</span>
+            </div>
+            <form method="post" action="{% url 'logout' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-link text-muted p-0">
+                    <i class="fa-solid fa-arrow-right-from-bracket fs-5"></i>
+                </button>
+            </form>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+</body>
+</html>
