@@ -1,0 +1,161 @@
+{% extends 'team_hub/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-5">
+    <div>
+        <h2 class="fw-bold mb-1">Coach Dashboard</h2>
+        <p class="text-muted mb-0">Hantera lagets belastning och planering</p>
+    </div>
+    
+    {% if request.user.is_superuser %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'admin:team_hub_player_add' %}" class="btn btn-dark shadow-sm">
+            <i class="fa-solid fa-user-plus me-2"></i> Ny Spelare
+        </a>
+        <a href="{% url 'admin:team_hub_trainingblock_add' %}" class="btn btn-outline-dark shadow-sm bg-white">
+            <i class="fa-solid fa-calendar-plus me-2"></i> Ny Fas
+        </a>
+        <a href="{% url 'admin:index' %}" class="btn btn-warning shadow-sm fw-bold">
+            <i class="fa-solid fa-gear me-2"></i> SYSTEM-ADMIN
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if at_risk_players %}
+<div class="row mb-5">
+    <div class="col-12">
+        <h6 class="text-muted fw-bold mb-3 text-uppercase" style="letter-spacing: 1px; font-size: 0.8rem;">
+            <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i> Uppmärksamhet krävs (Belastning & Readiness)
+        </h6>
+        <div class="row">
+            {% for item in at_risk_players %}
+            <div class="col-md-4 mb-3">
+                <div class="card h-100 border-0 shadow-sm" style="border-left: 4px solid #ef4444 !important;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="fw-bold mb-0">#{{ item.player.jersey_number }} {{ item.player.last_name }}</h5>
+                            <a href="{% url 'player_detail' item.player.pk %}" class="btn btn-sm btn-light rounded-circle shadow-sm"><i class="fa-solid fa-chevron-right"></i></a>
+                        </div>
+                        
+                        <div class="mt-3 d-flex gap-2">
+                            <span class="status-badge {% if item.acwr > 1.5 %}status-danger{% else %}status-neutral{% endif %}">
+                                ACWR: {{ item.acwr }}
+                            </span>
+                            {% if item.readiness %}
+                                <span class="status-badge {% if item.readiness < 60 %}status-danger{% elif item.readiness < 80 %}status-warning{% else %}status-success{% endif %}">
+                                    {{ item.readiness }}% Redo
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h5 class="card-title mb-0 fw-bold"><i class="fa-solid fa-users text-primary me-2"></i>Aktiv Trupp</h5>
+                <small class="text-muted">{{ players|length }} spelare</small>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light text-muted" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px;">
+                            <tr>
+                                <th class="ps-4">Namn</th>
+                                <th>Position</th>
+                                <th>Belastning</th>
+                                <th>Readiness</th>
+                                <th class="text-end pe-4">Profil</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for player in players %}
+                            <tr style="cursor: pointer;" onclick="window.location='{% url 'player_detail' player.pk %}';">
+                                <td class="ps-4 py-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-dark text-white rounded-circle d-flex justify-content-center align-items-center me-3" style="width: 32px; height: 32px; font-size: 0.75rem; font-weight: bold;">
+                                            {{ player.jersey_number }}
+                                        </div>
+                                        <span class="fw-semibold">{{ player.first_name }} {{ player.last_name }}</span>
+                                    </div>
+                                </td>
+                                <td class="text-muted py-3">{{ player.position }}</td>
+                                <td class="py-3">
+                                    {% with acwr=player.get_acwr %}
+                                        <span class="status-badge 
+                                            {% if acwr >= 0.8 and acwr <= 1.3 %}status-success
+                                            {% elif acwr > 1.3 and acwr <= 1.5 %}status-warning
+                                            {% elif acwr > 1.5 %}status-danger
+                                            {% else %}status-neutral{% endif %}">
+                                            {{ acwr }}
+                                        </span>
+                                    {% endwith %}
+                                </td>
+                                <td class="py-3">
+                                    {% with readiness=player.get_readiness_score %}
+                                        {% if readiness %}
+                                            <span class="status-badge 
+                                                {% if readiness < 60 %}status-danger
+                                                {% elif readiness < 80 %}status-warning
+                                                {% else %}status-success{% endif %}">
+                                                {{ readiness }}%
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted small">-</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td class="text-end pe-4 py-3">
+                                    <i class="fa-solid fa-circle-user fs-5 text-muted"></i>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h5 class="card-title mb-0 fw-bold"><i class="fa-solid fa-calendar-days text-success me-2"></i>Träningsblock</h5>
+                <a href="{% url 'admin:team_hub_trainingblock_changelist' %}" class="btn btn-sm btn-light border"><i class="fa-solid fa-pen-to-square"></i></a>
+            </div>
+            <div class="card-body">
+                {% if training_blocks %}
+                    {% for block in training_blocks %}
+                    <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                        <div class="me-3">
+                            <div class="bg-light rounded text-center p-2" style="width: 55px; border: 1px solid #e5e7eb;">
+                                <small class="d-block text-muted text-uppercase fw-bold" style="font-size: 0.6rem;">{{ block.start_date|date:"M" }}</small>
+                                <strong class="fs-5 text-dark">{{ block.start_date|date:"d" }}</strong>
+                            </div>
+                        </div>
+                        <div>
+                            <h6 class="mb-0 fw-bold text-dark">{{ block.name }}</h6>
+                            <small class="text-muted d-block">{{ block.focus_area }}</small>
+                            <small class="text-muted" style="font-size: 0.7rem;">Slut: {{ block.end_date|date:"Y-m-d" }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted small">Inga faser inlagda.</p>
+                        <a href="{% url 'admin:team_hub_trainingblock_add' %}" class="btn btn-sm btn-outline-dark">Skapa första fasen</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

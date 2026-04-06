@@ -1,0 +1,16 @@
+{% extends "team_hub/dashboard.html" %} {% block content %}
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h3 class="mb-0">Registrera Träningspass</h3>
+        </div>
+        <div class="card-body">
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn btn-success w-100">Spara Logg</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

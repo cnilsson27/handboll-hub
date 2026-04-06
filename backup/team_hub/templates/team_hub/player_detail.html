@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ player.first_name }} {{ player.last_name }} - Profil</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Importera typsnittet Inter */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6; /* En något lyxigare, sval grå bakgrund */
+        }
+
+        /* Moderna Kort (Cards) */
+        .card {
+            border-radius: 16px;
+            border: none;
+            background: #ffffff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03); /* Mjukare, bredare skugga */
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* Sväveffekt när man drar musen över kort */
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.06);
+        }
+
+        /* Proffsigare rubriker i korten */
+        .card-header {
+            border-top-left-radius: 16px !important;
+            border-top-right-radius: 16px !important;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* Rundare, modernare knappar */
+        .btn {
+            border-radius: 10px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            padding: 10px 20px;
+            transition: all 0.2s;
+        }
+        
+        .btn:hover {
+            transform: scale(1.02);
+        }
+
+        /* Tjockare Navbar */
+        .navbar {
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-dark bg-dark mb-4">
+        <div class="container d-flex justify-content-between align-items-center">
+            
+            <div>
+                {% if request.user.is_superuser %}
+                    <a href="{% url 'dashboard' %}" class="navbar-brand mb-0 h1">⬅ Tillbaka till Hubben</a>
+                {% else %}
+                    <span class="navbar-brand mb-0 h1">Min Profil</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex align-items-center">
+                <span class="text-light me-3 d-none d-md-inline">Inloggad som: <strong>{{ request.user.username }}</strong></span>
+                <form method="post" action="{% url 'logout' %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-light btn-sm">Logga ut</button>
+                </form>
+            </div>
+            
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0 bg-white">
+                    <div class="card-body text-center">
+                        <h1 class="display-4 fw-bold">{{ player.first_name }} {{ player.last_name }}</h1>
+                        <span class="badge bg-primary fs-5 mb-2">Tröja #{{ player.jersey_number }}</span>
+                        <span class="badge bg-secondary fs-5 mb-2">Position: {{ player.position }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% with active_injury=player.injuries.first %}
+            {% if active_injury and active_injury.is_active %}
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card shadow border-0 border-start border-danger border-5" style="background-color: #fff3f3;">
+                        <div class="card-body">
+                            <h4 class="text-danger fw-bold">🏥 Aktiv Skada: {{ active_injury.body_part }}</h4>
+                            <p class="text-muted mb-2"><small>Skadad sedan: {{ active_injury.date_injured|date:"Y-m-d" }}</small></p>
+                            
+                            <h5 class="fw-bold mt-3 border-bottom border-danger pb-2">Dagens Rehab-plan:</h5>
+                            <p class="mb-0 fs-5" style="white-space: pre-line;">{{ active_injury.rehab_plan }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endwith %}
+        {% if request.user.is_superuser %}
+            <div class="mb-4 text-end">
+               <a href="{% url 'add_injury' player.pk %}" class="btn btn-outline-danger shadow-sm">
+                <i class="fa-solid fa-notes-medical me-1"></i> Hantera Rehab
+                </a>
+            </div>
+        {% endif %}
+ {% if request.user.player == player %}
+        <div class="row mb-4">
+            <div class="col-md-6 mb-2">
+                <a href="{% url 'player_add_wellness' %}" class="btn btn-info btn-lg w-100 fw-bold shadow-sm py-3 text-white">
+                    <i class="fa-solid fa-battery-half me-2"></i> DAGSFORM
+                </a>
+            </div>
+            <div class="col-md-6 mb-2">
+                <a href="{% url 'player_add_log' %}" class="btn btn-success btn-lg w-100 fw-bold shadow-sm py-3">
+                    <i class="fa-solid fa-stopwatch me-2"></i> TRÄNING
+                </a>
+            </div>
+        </div>
+        {% endif %}
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">Fysisk Utveckling</h4>
+                        
+            {% if request.user.is_superuser %}
+            <a href="{% url 'add_physical_test' player.pk %}" class="btn btn-sm btn-outline-light">+ Lägg till Fystest</a>
+            {% endif %}
+            </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                {% with acwr=player.get_acwr %}
+                <div class="card shadow-sm border-0 
+                    {% if acwr >= 0.8 and acwr <= 1.3 %}bg-success text-white
+                    {% elif acwr > 1.3 and acwr <= 1.5 %}bg-warning text-dark
+                    {% elif acwr > 1.5 %}bg-danger text-white
+                    {% else %}bg-secondary text-white{% endif %}">
+                    <div class="card-body">
+                        
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3 
+                            {% if acwr > 1.3 and acwr <= 1.5 %}border-dark{% else %}border-light{% endif %}">
+                            <div>
+                                <h4 class="mb-0">Belastningsstatus (ACWR)</h4>
+                                <small>Baserat på de senaste 28 dagarnas träning</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="display-5 fw-bold">{{ acwr }}</span>
+                                <p class="mb-0 fw-bold">
+                                    {% if acwr >= 0.8 and acwr <= 1.3 %}OPTIMAL UTVECKLING
+                                    {% elif acwr > 1.3 and acwr <= 1.5 %}VARNING: ÖKAD BELASTNING
+                                    {% elif acwr > 1.5 %}HÖG SKADERISK
+                                    {% else %}LÅG BELASTNING / ÅTERHÄMTNING{% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <h6 class="fw-bold"><span class="fs-5">💡</span> Rekommendation för dagens pass:</h6>
+                            <p class="mb-0">
+                                {% if acwr == 0 %}
+                                    Systemet har inte tillräckligt med data ännu. Glöm inte att logga dina träningspass!
+                                {% elif acwr > 0 and acwr < 0.8 %}
+                                    Din träningsbelastning är lägre än din normala basnivå. Om du är skadefri och pigg är det ett utmärkt läge att lägga in ett extra fyspass. Är du i en planerad viloperiod? Njut av återhämtningen!
+                                {% elif acwr >= 0.8 and acwr <= 1.3 %}
+                                    Perfekt balans! Du ligger i zonen där du bygger fysik med lägst risk för skador. Kroppen svarar bra, så fortsätt äta och sova ordentligt. Kör hårt på dagens träning!
+                                {% elif acwr > 1.3 and acwr <= 1.5 %}
+                                    Din träningsmängd har ökat snabbt den senaste veckan. Var extra noga med uppvärmningen och lyssna på kroppen. Känner du dig sliten? Prata med coachen om att skippa de tyngsta momenten idag.
+                                {% elif acwr > 1.5 %}
+                                    <strong>Stopp!</strong> Din kropp har utsatts för mycket mer belastning än den är van vid just nu. För att undvika bristningar eller överbelastning rekommenderas aktiv vila, rörlighet eller cykling idag. Prata med fysio eller coach!
+                                {% endif %}
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+                {% endwith %}
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">Skottkarta</h4>
+                        <div class="btn-group" role="group">
+                            <input type="radio" class="btn-check" name="shotResult" id="btnGoal" autocomplete="off" checked>
+                            <label class="btn btn-outline-success" for="btnGoal">MÅL</label>
+
+                            <input type="radio" class="btn-check" name="shotResult" id="btnMiss" autocomplete="off">
+                            <label class="btn btn-outline-danger" for="btnMiss">MISS</label>
+                        </div>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="text-muted small">Klicka på planen för att logga ett skott. (Planen motsvarar offensiv halva).</p>
+                        
+                        <div id="courtArea" style="position: relative; width: 100%; max-width: 500px; height: 350px; background-color: #fce4cf; border: 3px solid #000; border-top: none; margin: 0 auto; overflow: hidden; cursor: crosshair;">
+                            
+                            <div style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 250px; height: 125px; border: 2px solid #000; border-bottom: none; border-radius: 125px 125px 0 0; background-color: #fff;"></div>
+                            
+                            <div style="position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 350px; height: 175px; border: 2px dashed #000; border-bottom: none; border-radius: 175px 175px 0 0; pointer-events: none;"></div>
+
+                            <div style="position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); width: 60px; height: 10px; background-color: red; border: 2px solid #000; pointer-events: none;"></div>
+
+                            {% for shot in player.shots.all %}
+                                <div style="position: absolute; left: {{ shot.x_coordinate }}%; top: {{ shot.y_coordinate }}%; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); background-color: {% if shot.is_goal %}#198754{% else %}#dc3545{% endif %}; border: 1px solid white;"></div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // CSRF Token behövs för säkerhet när vi skickar data till Django
+            const getCookie = (name) => {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            };
+
+            const courtArea = document.getElementById('courtArea');
+            
+            courtArea.addEventListener('click', function(e) {
+                // Hämta positionen inuti elementet i procent
+                const rect = courtArea.getBoundingClientRect();
+                const xPos = ((e.clientX - rect.left) / rect.width) * 100;
+                const yPos = ((e.clientY - rect.top) / rect.height) * 100;
+                
+                // Kolla om knappen "MÅL" är ikryssad
+                const isGoal = document.getElementById('btnGoal').checked;
+
+                // 1. Skicka datan till vår nya View (add_shot)
+                fetch("{% url 'add_shot' player.pk %}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        'x': xPos,
+                        'y': yPos,
+                        'is_goal': isGoal
+                    })
+                }).then(response => {
+                    if(response.ok) {
+                        // 2. Om det gick bra, rita ut pricken direkt på skärmen!
+                        const dot = document.createElement('div');
+                        dot.style.position = 'absolute';
+                        dot.style.left = xPos + '%';
+                        dot.style.top = yPos + '%';
+                        dot.style.width = '12px';
+                        dot.style.height = '12px';
+                        dot.style.borderRadius = '50%';
+                        dot.style.transform = 'translate(-50%, -50%)';
+                        dot.style.border = '1px solid white';
+                        dot.style.backgroundColor = isGoal ? '#198754' : '#dc3545'; // Grön eller Röd
+                        courtArea.appendChild(dot);
+                    }
+                });
+            });
+        </script>
+
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-success text-white fw-bold">
+                        Fysiska Tester
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for test in player.test_results.all %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>{{ test.get_test_type_display }} <small class="text-muted">({{ test.date|date:"j b Y" }})</small></span>
+                            <span class="fw-bold">{{ test.result_value }}</span>
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-muted">Inga testresultat registrerade.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-warning text-dark fw-bold">
+                        Individuella Samtal
+                    </div>
+                    <div class="card-body">
+                        {% for talk in player.talks.all %}
+                        <div class="mb-3 border-bottom pb-2">
+                            <h6 class="fw-bold">Datum: {{ talk.date|date:"j b Y" }}</h6>
+                            <p class="mb-1"><strong>Mål:</strong> {{ talk.agreed_goals }}</p>
+                            <p class="mb-0 text-muted"><small><strong>Mina anteckningar:</strong> {{ talk.coach_notes }}</small></p>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">Inga samtal registrerade ännu.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
