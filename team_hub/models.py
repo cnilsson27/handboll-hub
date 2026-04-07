@@ -78,6 +78,14 @@ class Player(models.Model):
         
         return int(final_score)
 
+    # Strava-fält
+    strava_access_token = models.CharField(max_length=255, blank=True, null=True)
+    strava_refresh_token = models.CharField(max_length=255, blank=True, null=True)
+    strava_expires_at = models.DateTimeField(blank=True, null=True)
+    strava_athlete_id = models.IntegerField(blank=True, null=True)
+
+    def has_strava(self):
+        return self.strava_refresh_token is not None
 
 class TrainingBlock(models.Model):
     """ För din årsplanering (Makro/Mikro-cykler) """
