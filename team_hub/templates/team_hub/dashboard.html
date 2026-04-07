@@ -19,7 +19,15 @@
             <i class="fa-solid fa-gear me-2"></i> SYSTEM-ADMIN
         </a>
     </div>
-    {% endif %}
+    {% if not user.player_profile.has_strava %}
+    <a href="{% url 'strava_authorize' %}" class="btn btn-warning shadow-sm">
+        <i class="fa-brands fa-strava me-2"></i> Anslut din pulsklocka via Strava
+    </a>
+{% else %}
+    <span class="badge bg-success p-2">
+        <i class="fa-solid fa-check me-1"></i> Pulsklocka ansluten
+    </span>
+{% endif %}
 </div>
 
 {% if at_risk_players %}
@@ -159,3 +167,36 @@
     </div>
 </div>
 {% endblock %}
+
+def strava_authorize(request):
+    """Skickar spelaren till Strava för att godkänna appen"""
+    client = Client()
+    # Skapa URL:en spelaren ska besöka. Vi ber om 'activity:read_all'
+    url = client.authorization_url(
+        client_id=settings.STRAVA_CLIENT_ID,
+        redirect_uri=request.build_absolute_uri('/strava/callback/'),
+        scope=['activity:read_all']
+    )
+    return redirect(url)
+
+def strava_callback(request):
+    """Tar emot koden från Strava och byter den mot en Access Token"""
+    code = request.GET.get('code')
+    if not code:
+        return redirect('dashboard') # Något gick fel
+
+    client = Client()
+    token_response = client.exchange_code_for_token(
+        client_id=settings.STRAVA_CLIENT_ID,
+        client_secret=settings.STRAVA_CLIENT_SECRET,
+        code=code
+    )
+
+    # Spara nycklarna på den inloggade spelaren
+    player = request.user.player_profile 
+    player.strava_access_token = token_response['access_token']
+    player.strava_refresh_token = token_response['refresh_token']
+    player.strava_expires_at = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(token_response['expires_at']))
+    player.save()
+
+    return redirect('dashboard')

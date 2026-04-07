@@ -7,6 +7,10 @@ from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from .forms import DailyLogForm, PlayerDailyLogForm, WellnessLogForm, PhysicalTestForm, InjuryForm
 from django.utils import timezone
+import time
+from django.conf import settings
+from django.shortcuts import redirect
+from stravalib.client import Client
 
 @login_required
 def dashboard(request):
